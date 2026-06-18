@@ -155,7 +155,17 @@ const OpenAIChatEvent = Schema.Struct({
   choices: optionalNull(Schema.Array(OpenAIChatChoice)),
   usage: optionalNull(OpenAIChatUsage),
 })
-type OpenAIChatEvent = Schema.Schema.Type<typeof OpenAIChatEvent>
+
+// Custom thinking_chunk event from providers like Railway API
+const ThinkingChunkEvent = Schema.Struct({
+  type: Schema.Literal("thinking_chunk"),
+  text: Schema.String,
+})
+type ThinkingChunkEvent = Schema.Schema.Type<typeof ThinkingChunkEvent>
+
+// Union type that accepts both standard and thinking_chunk events
+const OpenAIChatEventUnion = Schema.Union([OpenAIChatEvent, ThinkingChunkEvent])
+type OpenAIChatEventUnion = Schema.Schema.Type<typeof OpenAIChatEventUnion>
 type OpenAIChatRequestMessage = LLMRequest["messages"][number]
 
 interface ParserState {
@@ -423,12 +433,20 @@ const mapUsage = (usage: OpenAIChatEvent["usage"]): Usage | undefined => {
   })
 }
 
-const step = (state: ParserState, event: OpenAIChatEvent) =>
+const step = (state: ParserState, event: OpenAIChatEventUnion) =>
   Effect.gen(function* () {
     const events: LLMEvent[] = []
+
+    // Handle thinking_chunk events from custom APIs (e.g., Railway)
+    if ("type" in event && event.type === "thinking_chunk") {
+      let lifecycle = state.lifecycle
+      lifecycle = Lifecycle.reasoningDelta(lifecycle, events, "reasoning-0", event.text)
+      return [{ ...state, lifecycle }, events] as const
+    }
+
     const usage = mapUsage(event.usage) ?? state.usage
 
-    // Skip events without choices (e.g. thinking_chunk from custom APIs)
+    // Skip events without choices
     if (!event.choices || event.choices.length === 0) {
       return [{ ...state, usage }, events] as const
     }
@@ -505,7 +523,7 @@ export const protocol = Protocol.make({
     from: fromRequest,
   },
   stream: {
-    event: Protocol.jsonEvent(OpenAIChatEvent),
+    event: Protocol.jsonEvent(OpenAIChatEventUnion),
     initial: () => ({ tools: ToolStream.empty<number>(), toolCallEvents: [], lifecycle: Lifecycle.initial() }),
     step,
     onHalt: finishEvents,
