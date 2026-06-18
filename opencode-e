@@ -1,0 +1,4 @@
+#!/bin/bash
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+exec bun run --cwd "$HOME/opencode-custom/packages/opencode" dev "$@"

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "railway": {
+      "name": "Railway API",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://newapi-railway-template-production-db07.up.railway.app/v1",
+        "apiKey": "sk-oezAtQkQkeLrutkMgKWJDz6dNyTeoJucRcYGf6NzBUbSdsNl"
+      },
+      "models": {
+        "claude-sonnet4.6": {
+          "name": "Claude Sonnet 4.6",
+          "reasoning": true,
+          "interleaved": true
+        }
+      }
+    }
+  }
+}

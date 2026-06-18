@@ -223,7 +223,10 @@ const live: Layer.Layer<
 
       // Runtime seam: native is an opt-in adapter over @opencode-ai/llm. It
       // either returns a ready LLMEvent stream or a concrete fallback reason.
-      if (flags.experimentalNativeLlm) {
+      // Always use native runtime for @ai-sdk/openai-compatible providers
+      // to avoid AI SDK streaming validation issues with custom APIs.
+      const useNative = flags.experimentalNativeLlm || input.model.api.npm === "@ai-sdk/openai-compatible"
+      if (useNative) {
         const native = LLMNativeRuntime.stream({
           model: input.model,
           provider: item,
